@@ -203,6 +203,23 @@ class TestFHIAIMSReader(object):
         with pytest.raises(ValueError, match="Non-conforming line"):
             u = mda.Universe(bad_input_wrong_input_line, format="FHIAIMS")
 
+    @pytest.mark.parametrize(
+        "content, match",
+        [
+            ("garbage\n", "Non-conforming line: .garbage"),
+            (
+                "velocity 0.1 0.1 0.1\n",
+                "Non-conforming line .velocity must follow atom.: .velocity",
+            ),
+        ],
+    )
+    def test_bad_input_error_names_file(self, tmp_path, content, match):
+        fname = tmp_path / "bad.in"
+        fname.write_text(content)
+        with pytest.raises(ValueError, match=match) as excinfo:
+            mda.Universe(str(fname), format="FHIAIMS")
+        assert str(excinfo.value).endswith(f"input file {fname}")
+
     def test_good_input_with_velocity(self, good_input_with_velocity):
         u = mda.Universe(good_input_with_velocity, format="FHIAIMS")
         assert_almost_equal(

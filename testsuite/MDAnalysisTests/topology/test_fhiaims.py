@@ -22,6 +22,8 @@
 #
 from numpy.testing import assert_equal, assert_allclose
 
+import pytest
+
 import MDAnalysis as mda
 
 from MDAnalysisTests.topology.base import ParserBase
@@ -52,3 +54,13 @@ class TestFHIAIMS(ParserBase):
 
     def test_elements(self, top):
         assert_equal(top.elements.values, ["O", "H", "H", "O", "H", "H"])
+
+
+def test_parser_bad_line_names_file(tmp_path):
+    fname = tmp_path / "bad.in"
+    fname.write_text("atom 0.0 0.0 0.0 H\ngarbage\n")
+    with pytest.raises(
+        ValueError, match="Non-conforming line: .garbage"
+    ) as excinfo:
+        mda.topology.FHIAIMSParser.FHIAIMSParser(str(fname)).parse()
+    assert str(excinfo.value).endswith(f"input file {fname}")
